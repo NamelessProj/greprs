@@ -50,6 +50,11 @@ fn main() {
 
         let matches = search(&cli.pattern, &contents, &opts);
 
+        if cli.count {
+            println!("{}", matches.len());
+            continue;
+        }
+
         for m in matches {
             if cli.line_number {
                 println!("{}:{}", m.line_number, m.line);
