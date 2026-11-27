@@ -43,8 +43,6 @@ fn main() {
         invert_match: cli.invert_match,
     };
 
-    println!("{cli:#?}\n");
-
     for path in &cli.paths {
         let contents = fs::read_to_string(path).expect("could not read file");
 
