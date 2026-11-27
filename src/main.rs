@@ -44,7 +44,10 @@ fn main() {
     };
 
     for path in &cli.paths {
-        let contents = fs::read_to_string(path).expect("could not read file");
+        let contents = match fs::read_to_string(path) {
+            Ok(c) => c,
+            Err(_) => continue, // Skip unreadable files
+        };
 
         let matches = search(&cli.pattern, &contents, &opts);
 
