@@ -1,3 +1,6 @@
+use std::{fs, io};
+use std::path::{Path, PathBuf};
+
 #[derive(Debug, PartialEq)]
 pub struct Match<'a> {
     pub line_number: usize,
@@ -26,6 +29,37 @@ pub fn search<'a>(pattern: &str, contents: &'a str, opts: &SearchOptions) -> Vec
     }
 
     result
+}
+
+pub fn collect_files(paths: &[PathBuf], recursive: bool) -> io::Result<Vec<PathBuf>> {
+    let mut files = Vec::new();
+
+    for path in paths {
+        if path.is_dir() {
+            if recursive {
+                walk_dir(path, &mut files)?;
+            } else {
+                eprint!("greprs: {}: Is a directory", path.display());
+            }
+        } else {
+            files.push(path.clone());
+        }
+    }
+
+    Ok(files)
+}
+
+fn walk_dir(dir: &Path, files: &mut Vec<PathBuf>) -> io::Result<()> {
+    for entry in fs::read_dir(dir)? {
+        let path = entry?.path();
+        if path.is_dir() {
+            walk_dir(&path, files)?;
+        } else {
+            files.push(path);
+        }
+    }
+
+    Ok(())
 }
 
 #[cfg(test)]
