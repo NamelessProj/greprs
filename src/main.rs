@@ -45,6 +45,8 @@ fn main() {
 
     let files = collect_files(&cli.paths, cli.recursive).expect("could not read direcory");
 
+    let show_filename = files.len() > 1 || cli.recursive;
+
     for path in &files {
         let contents = match fs::read_to_string(path) {
             Ok(c) => c,
@@ -53,16 +55,22 @@ fn main() {
 
         let matches = search(&cli.pattern, &contents, &opts);
 
+        let prefix = if show_filename {
+            format!("{}:", path.display())
+        } else {
+            String::new()
+        };
+
         if cli.count {
-            println!("{}", matches.len());
+            println!("{}{}", prefix, matches.len());
             continue;
         }
 
         for m in matches {
             if cli.line_number {
-                println!("{}:{}", m.line_number, m.line);
+                println!("{}{}:{}", prefix, m.line_number, m.line);
             } else {
-                println!("{}", m.line);
+                println!("{}{}", prefix, m.line);
             }
         }
     }
