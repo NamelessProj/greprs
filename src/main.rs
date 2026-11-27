@@ -1,8 +1,9 @@
 use clap::{Parser};
 use std::path::PathBuf;
+use std::fs;
 
 #[derive(Parser, Debug)]
-#[command(name = "greprs", version, about = "A small grpe clone", long_about = None)]
+#[command(name = "greprs", version, about = "A small grep clone", long_about = None)]
 struct Cli {
     /// Pattern to search for
     pattern: String,
@@ -35,5 +36,23 @@ struct Cli {
 fn main() {
     let cli = Cli::parse();
 
-    println!("{cli:#?}");
+    println!("{cli:#?}\n");
+
+    let pattern = if cli.ignore_case { cli.pattern.to_lowercase() } else { cli.pattern };
+
+    for path in cli.paths {
+        let text = fs::read_to_string(path).expect("could not read file");
+
+        for (i, line) in text.lines().enumerate() {
+            let search_line = if cli.ignore_case { &line.to_lowercase() } else { line };
+
+            if search_line.contains(&pattern) {
+                if cli.line_number {
+                    println!("{}:{}", i + 1, line);
+                } else {
+                    println!("{line}");
+                }
+            }
+        }
+    }
 }
