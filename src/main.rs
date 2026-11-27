@@ -21,6 +21,10 @@ struct Cli {
     /// Print only the number of matching lines
     #[arg(long, short, default_value_t = false)]
     count: bool,
+
+    /// Walk directories
+    #[arg(long, short, default_value_t = false)]
+    recursive: bool,
 }
 
 fn main() {
