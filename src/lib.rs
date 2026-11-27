@@ -1,3 +1,4 @@
+#[derive(Debug, PartialEq)]
 pub struct Match<'a> {
     pub line_number: usize,
     pub line: &'a str,
@@ -25,4 +26,33 @@ pub fn search<'a>(pattern: &str, contents: &'a str, opts: &SearchOptions) -> Vec
     }
 
     result
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const TEXT: &str = "Rust is fast\nrust is fun\nPython is nice";
+
+    fn opts(ignore_case: bool, invert_match: bool) -> SearchOptions {
+        SearchOptions { ignore_case, invert_match }
+    }
+
+    #[test]
+    fn case_sensitive() {
+        let r = search("Rust", TEXT, &opts(false, false));
+        assert_eq!(r, vec![Match { line_number: 1, line: "Rust is fast" }]);
+    }
+
+    #[test]
+    fn case_insensitive() {
+        let r = search("Rust", TEXT, &opts(true, false));
+        assert_eq!(r.len(), 2);
+    }
+
+    #[test]
+    fn invert_match() {
+        let r = search("Rust", TEXT, &opts(true, true));
+        assert_eq!(r, vec![Match { line_number: 3, line: "Python is nice" }]);
+    }
 }
