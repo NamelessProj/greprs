@@ -2,7 +2,7 @@ use clap::{Parser};
 use std::path::PathBuf;
 use std::fs;
 
-use greprs::{search, SearchOptions};
+use greprs::{SearchOptions, collect_files, search};
 
 #[derive(Parser, Debug)]
 #[command(name = "greprs", version, about = "A small grep clone", long_about = None)]
@@ -43,7 +43,9 @@ fn main() {
         invert_match: cli.invert_match,
     };
 
-    for path in &cli.paths {
+    let files = collect_files(&cli.paths, cli.recursive).expect("could not read direcory");
+
+    for path in &files {
         let contents = match fs::read_to_string(path) {
             Ok(c) => c,
             Err(_) => continue, // Skip unreadable files
