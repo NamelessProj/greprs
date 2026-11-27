@@ -40,7 +40,7 @@ fn main() {
 
     let pattern = if cli.ignore_case { cli.pattern.to_lowercase() } else { cli.pattern };
 
-    for path in cli.paths {
+    for path in &cli.paths {
         let text = fs::read_to_string(path).expect("could not read file");
 
         for (i, line) in text.lines().enumerate() {
