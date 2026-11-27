@@ -35,5 +35,5 @@ struct Cli {
 fn main() {
     let cli = Cli::parse();
 
-    println!("file: {}, ignore: {:?}", cli.pattern, cli.ignore_case);
+    println!("{cli:#?}");
 }
