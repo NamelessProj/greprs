@@ -42,9 +42,11 @@ pub fn collect_files(paths: &[PathBuf], recursive: bool) -> io::Result<Vec<DirEn
 
     for path in paths {
         for dir_entry in WalkDir::new(path).max_depth(max_depth) {
-            let dir_entry = dir_entry.unwrap();
-            if dir_entry.file_type().is_file() {
-                files.push(dir_entry.clone());
+            match dir_entry {
+                Err(err) => eprintln!("greprs: {err}"),
+                Ok(entry) if entry.file_type().is_file() => files.push(entry),
+                Ok(entry) if !recursive && entry.file_type().is_dir() => eprintln!("greprs: {}: Is a directory", entry.path().display()),
+                Ok(_) => {}
             }
         }
     }
