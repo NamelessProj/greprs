@@ -1,5 +1,5 @@
-use std::{fs, io};
-use std::path::{Path, PathBuf};
+use std::{io, path::PathBuf};
+use walkdir::{DirEntry, WalkDir};
 
 #[derive(Debug, PartialEq)]
 pub struct Match<'a> {
@@ -31,35 +31,25 @@ pub fn search<'a>(pattern: &str, contents: &'a str, opts: &SearchOptions) -> Vec
     result
 }
 
-pub fn collect_files(paths: &[PathBuf], recursive: bool) -> io::Result<Vec<PathBuf>> {
+pub fn collect_files(paths: &[PathBuf], recursive: bool) -> io::Result<Vec<DirEntry>> {
     let mut files = Vec::new();
 
+    let max_depth = if recursive {
+        usize::MAX
+    } else {
+        0
+    };
+
     for path in paths {
-        if path.is_dir() {
-            if recursive {
-                walk_dir(path, &mut files)?;
-            } else {
-                eprint!("greprs: {}: Is a directory", path.display());
+        for dir_entry in WalkDir::new(path).max_depth(max_depth) {
+            let dir_entry = dir_entry.unwrap();
+            if dir_entry.file_type().is_file() {
+                files.push(dir_entry.clone());
             }
-        } else {
-            files.push(path.clone());
         }
     }
 
     Ok(files)
-}
-
-fn walk_dir(dir: &Path, files: &mut Vec<PathBuf>) -> io::Result<()> {
-    for entry in fs::read_dir(dir)? {
-        let path = entry?.path();
-        if path.is_dir() {
-            walk_dir(&path, files)?;
-        } else {
-            files.push(path);
-        }
-    }
-
-    Ok(())
 }
 
 #[cfg(test)]
