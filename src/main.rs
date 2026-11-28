@@ -47,8 +47,8 @@ fn main() {
 
     let show_filename = files.len() > 1 || cli.recursive;
 
-    for path in &files {
-        let contents = match fs::read_to_string(path) {
+    for file in &files {
+        let contents = match fs::read_to_string(file.path()) {
             Ok(c) => c,
             Err(_) => continue, // Skip unreadable files
         };
@@ -56,7 +56,7 @@ fn main() {
         let matches = search(&cli.pattern, &contents, &opts);
 
         let prefix = if show_filename {
-            format!("{}:", path.display())
+            format!("{}:", file.path().display())
         } else {
             String::new()
         };
