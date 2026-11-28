@@ -1,6 +1,5 @@
 use clap::{Parser};
-use std::{path::PathBuf, process::ExitCode};
-use std::fs;
+use std::{fs, path::PathBuf, process::ExitCode};
 
 use greprs::{SearchOptions, collect_files, search};
 
