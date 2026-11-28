@@ -1,5 +1,5 @@
 use clap::{Parser};
-use std::path::PathBuf;
+use std::{path::PathBuf, process::ExitCode};
 use std::fs;
 
 use greprs::{SearchOptions, collect_files, search};
@@ -35,8 +35,10 @@ struct Cli {
     recursive: bool,
 }
 
-fn main() {
+fn main() -> ExitCode {
     let cli = Cli::parse();
+
+    let mut any_matched = false;
 
     let opts = SearchOptions {
         ignore_case: cli.ignore_case,
@@ -54,6 +56,7 @@ fn main() {
         };
 
         let matches = search(&cli.pattern, &contents, &opts);
+        any_matched = !matches.is_empty();
 
         let prefix = if show_filename {
             format!("{}:", file.path().display())
@@ -73,5 +76,11 @@ fn main() {
                 println!("{}{}", prefix, m.line);
             }
         }
+    }
+
+    if any_matched {
+        ExitCode::SUCCESS
+    } else {
+        ExitCode::FAILURE
     }
 }
