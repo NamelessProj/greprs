@@ -1,0 +1,12 @@
+2026-03-14 08:00:01 INFO  Server started on port 8080
+2026-03-14 08:00:04 INFO  Connected to database
+2026-03-14 08:12:37 WARN  Slow query: 2.4s on /orders
+2026-03-14 08:15:02 ERROR Failed to send email: connection timed out
+2026-03-14 08:15:07 INFO  Retrying email delivery
+2026-03-14 08:15:09 INFO  Email sent
+2026-03-14 09:41:55 error: disk usage at 91%
+2026-03-14 10:02:13 WARN  Login failed for user "guest"
+2026-03-14 10:02:20 WARN  Login failed for user "guest"
+2026-03-14 11:30:00 ERROR Payment service unavailable
+2026-03-14 11:30:45 INFO  Payment service recovered
+2026-03-14 12:00:00 INFO  Server shutting down

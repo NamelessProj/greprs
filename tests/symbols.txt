@@ -1,0 +1,9 @@
+price: $4.99
+a.b is not the same as axb
+[ERROR] brackets are literal here
+(parentheses) and *asterisks*
+    indented with spaces
+	indented with a tab
+-starts with a dash
+ÉCOLE, école, École
+Straße STRASSE
