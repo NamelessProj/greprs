@@ -1,5 +1,5 @@
 use clap::{Parser};
-use std::{fs, path::PathBuf, process::ExitCode};
+use std::{fs, io, path::PathBuf, process::ExitCode};
 
 use greprs::{SearchOptions, collect_files, search};
 
@@ -10,7 +10,6 @@ struct Cli {
     pattern: String,
 
     /// Files or directories to search
-    #[arg(required = true)]
     paths: Vec<PathBuf>,
 
     /// Case-insensitive match
@@ -34,50 +33,62 @@ struct Cli {
     recursive: bool,
 }
 
+fn print_matches(cli: &Cli, opts: &SearchOptions, prefix: &str, contents: &str) -> bool {
+    let matches = search(&cli.pattern, contents, opts);
+    let matched = !matches.is_empty();
+
+    if cli.count {
+        println!("{}{}", prefix, matches.len());
+        return matched;
+    }
+
+    for m in matches {
+        if cli.line_number {
+                println!("{}{}:{}", prefix, m.line_number, m.line);
+            } else {
+                println!("{}{}", prefix, m.line);
+            }
+    }
+
+    matched
+}
+
 fn main() -> ExitCode {
     let cli = Cli::parse();
 
-    let mut exit_code = ExitCode::FAILURE;
+    let mut matched = false;
 
     let opts = SearchOptions {
         ignore_case: cli.ignore_case,
         invert_match: cli.invert_match,
     };
 
-    let files = collect_files(&cli.paths, cli.recursive).expect("could not read direcory");
+    if cli.paths.is_empty() {
+        let contents = io::read_to_string(io::stdin()).expect("could not read standard input");
+        matched = print_matches(&cli, &opts, "", &contents);
+    } else {
+        let files = collect_files(&cli.paths, cli.recursive).expect("could not read direcory");
+        let show_filename = files.len() > 1 || cli.recursive;
 
-    let show_filename = files.len() > 1 || cli.recursive;
+        for file in &files {
+            let contents = match fs::read_to_string(file.path()) {
+                Ok(c) => c,
+                Err(_) => continue, // Skip unreadable files
+            };
 
-    for file in &files {
-        let contents = match fs::read_to_string(file.path()) {
-            Ok(c) => c,
-            Err(_) => continue, // Skip unreadable files
-        };
-
-        let matches = search(&cli.pattern, &contents, &opts);
-        if !matches.is_empty() {
-            exit_code = ExitCode::SUCCESS;
-        }
-
-        let prefix = if show_filename {
-            format!("{}:", file.path().display())
-        } else {
-            String::new()
-        };
-
-        if cli.count {
-            println!("{}{}", prefix, matches.len());
-            continue;
-        }
-
-        for m in matches {
-            if cli.line_number {
-                println!("{}{}:{}", prefix, m.line_number, m.line);
+            let prefix = if show_filename {
+                format!("{}:", file.path().display())
             } else {
-                println!("{}{}", prefix, m.line);
-            }
+                String::new()
+            };
+
+            matched = print_matches(&cli, &opts, &prefix, &contents);
         }
     }
 
-    exit_code
+    if matched {
+        ExitCode::SUCCESS   
+    } else {
+        ExitCode::FAILURE
+    }
 }
