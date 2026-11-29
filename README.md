@@ -68,6 +68,7 @@ When you search more than one file, or use `-r`, each result starts with the fil
 * Files that can't be read as UTF-8 text, such as most binaries, are skipped without a message.
 * If you pass a directory without `-r`, greprs tells you it's a directory and moves on.
 * `-r` searches everything, including hidden files and build folders like `target`.
+* The exit code is `0` if any line was selected and `1` if none.
 
 
 ## Developement
