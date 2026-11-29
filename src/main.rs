@@ -44,10 +44,10 @@ fn print_matches(cli: &Cli, opts: &SearchOptions, prefix: &str, contents: &str) 
 
     for m in matches {
         if cli.line_number {
-                println!("{}{}:{}", prefix, m.line_number, m.line);
-            } else {
-                println!("{}{}", prefix, m.line);
-            }
+            println!("{}{}:{}", prefix, m.line_number, m.line);
+        } else {
+            println!("{}{}", prefix, m.line);
+        }
     }
 
     matched
