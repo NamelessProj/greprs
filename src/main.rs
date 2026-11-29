@@ -37,7 +37,7 @@ struct Cli {
 fn main() -> ExitCode {
     let cli = Cli::parse();
 
-    let mut any_matched = false;
+    let mut exit_code = ExitCode::FAILURE;
 
     let opts = SearchOptions {
         ignore_case: cli.ignore_case,
@@ -55,7 +55,9 @@ fn main() -> ExitCode {
         };
 
         let matches = search(&cli.pattern, &contents, &opts);
-        any_matched = !matches.is_empty();
+        if !matches.is_empty() {
+            exit_code = ExitCode::SUCCESS;
+        }
 
         let prefix = if show_filename {
             format!("{}:", file.path().display())
@@ -77,9 +79,5 @@ fn main() -> ExitCode {
         }
     }
 
-    if any_matched {
-        ExitCode::SUCCESS
-    } else {
-        ExitCode::FAILURE
-    }
+    exit_code
 }
