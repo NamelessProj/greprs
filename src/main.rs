@@ -16,7 +16,7 @@ struct Cli {
     #[arg(long, short)]
     ignore_case: bool,
 
-    /// Prefix each match witch its line number
+    /// Prefix each match with its line number
     #[arg(long, short = 'n')]
     line_number: bool,
 
@@ -67,7 +67,7 @@ fn main() -> ExitCode {
         let contents = io::read_to_string(io::stdin()).expect("could not read standard input");
         matched = print_matches(&cli, &opts, "", &contents);
     } else {
-        let files = collect_files(&cli.paths, cli.recursive).expect("could not read direcory");
+        let files = collect_files(&cli.paths, cli.recursive).expect("could not read directory");
         let show_filename = files.len() > 1 || cli.recursive;
 
         for file in &files {
@@ -82,7 +82,7 @@ fn main() -> ExitCode {
                 String::new()
             };
 
-            matched = print_matches(&cli, &opts, &prefix, &contents);
+            matched |= print_matches(&cli, &opts, &prefix, &contents);
         }
     }
 
