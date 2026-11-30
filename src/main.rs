@@ -1,27 +1,31 @@
 mod cli;
 
 use clap::Parser;
-use std::{fs, io, process::ExitCode};
+use std::{fs::{File}, io::{self, BufRead, BufReader}, process::ExitCode};
 use greprs::{SearchOptions, collect_files, search};
 
-fn print_matches(cli: &cli::Cli, opts: &SearchOptions, prefix: &str, contents: &str) -> bool {
-    let matches = search(&cli.pattern, contents, opts);
-    let matched = !matches.is_empty();
+fn print_matches<R: BufRead>(cli: &cli::Cli, opts: &SearchOptions, prefix: &str, reader: R) -> io::Result<bool> {
+    let mut count = 0usize;
 
-    if cli.count {
-        println!("{}{}", prefix, matches.len());
-        return matched;
-    }
+    search(&cli.pattern, reader, opts, |m| {
+        count += 1;
 
-    for m in matches {
+        if cli.count {
+            return;
+        }
+
         if cli.line_number {
             println!("{}{}:{}", prefix, m.line_number, m.line);
         } else {
             println!("{}{}", prefix, m.line);
         }
+    })?;
+
+    if cli.count {
+        println!("{}{}", prefix, count);
     }
 
-    matched
+    Ok(count > 0)
 }
 
 fn main() -> ExitCode {
@@ -35,15 +39,14 @@ fn main() -> ExitCode {
     };
 
     if cli.paths.is_empty() {
-        let contents = io::read_to_string(io::stdin()).expect("could not read standard input");
-        matched = print_matches(&cli, &opts, "", &contents);
+        matched = print_matches(&cli, &opts, "", io::stdin().lock()).expect("could not read standard input");
     } else {
         let files = collect_files(&cli.paths, cli.recursive).expect("could not read directory");
         let show_filename = files.len() > 1 || cli.recursive;
 
         for file in &files {
-            let contents = match fs::read_to_string(file.path()) {
-                Ok(c) => c,
+            let reader = match File::open(file.path()) {
+                Ok(f) => BufReader::new(f),
                 Err(_) => continue, // Skip unreadable files
             };
 
@@ -53,7 +56,10 @@ fn main() -> ExitCode {
                 String::new()
             };
 
-            matched |= print_matches(&cli, &opts, &prefix, &contents);
+            match print_matches(&cli, &opts, &prefix, reader) {
+                Ok(m) => matched |= m,
+                Err(_) => continue, // Read failed partway, e.g. invalid UTF-8
+            }
         }
     }
 

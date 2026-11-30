@@ -1,4 +1,4 @@
-use std::{io, path::PathBuf};
+use std::{io::{self, BufRead}, path::PathBuf};
 use walkdir::{DirEntry, WalkDir};
 
 #[derive(Debug, PartialEq)]
@@ -12,11 +12,11 @@ pub struct SearchOptions {
     pub invert_match: bool,
 }
 
-pub fn search<'a>(pattern: &str, contents: &'a str, opts: &SearchOptions) -> Vec<Match<'a>> {
+pub fn search<R: BufRead>(pattern: &str, reader: R, opts: &SearchOptions, mut on_match: impl FnMut(Match<'_>)) -> io::Result<()> {
     let pattern_lower = pattern.to_lowercase();
-    let mut result = Vec::new();
 
-    for (i, line) in contents.lines().enumerate() {
+    for (i, line) in reader.lines().enumerate() {
+        let line = line?;
         let found = if opts.ignore_case {
             line.to_lowercase().contains(&pattern_lower)
         } else {
@@ -24,11 +24,11 @@ pub fn search<'a>(pattern: &str, contents: &'a str, opts: &SearchOptions) -> Vec
         };
 
         if found != opts.invert_match {
-            result.push(Match { line_number: i + 1, line });
+            on_match(Match { line_number: i + 1, line: &line });
         }
     }
 
-    result
+    Ok(())
 }
 
 pub fn collect_files(paths: &[PathBuf], recursive: bool) -> io::Result<Vec<DirEntry>> {
@@ -60,25 +60,29 @@ mod tests {
 
     const TEXT: &str = "Rust is fast\nrust is fun\nPython is nice";
 
-    fn opts(ignore_case: bool, invert_match: bool) -> SearchOptions {
-        SearchOptions { ignore_case, invert_match }
+    fn  run(pattern: &str, ignore_case: bool, invert_match: bool) -> Vec<(usize, String)> {
+        let opts = SearchOptions{ ignore_case, invert_match };
+        let mut found = Vec::new();
+
+        search(pattern, TEXT.as_bytes(), &opts, |m| {
+            found.push((m.line_number, m.line.to_string()));
+        }).unwrap();
+
+        found
     }
 
     #[test]
     fn case_sensitive() {
-        let r = search("Rust", TEXT, &opts(false, false));
-        assert_eq!(r, vec![Match { line_number: 1, line: "Rust is fast" }]);
+        assert_eq!(run("Rust", false, false), vec![(1, "Rust is fast".to_string())]);
     }
 
     #[test]
     fn case_insensitive() {
-        let r = search("Rust", TEXT, &opts(true, false));
-        assert_eq!(r.len(), 2);
+        assert_eq!(run("Rust", true, false).len(), 2);
     }
 
     #[test]
     fn invert_match() {
-        let r = search("Rust", TEXT, &opts(true, true));
-        assert_eq!(r, vec![Match { line_number: 3, line: "Python is nice" }]);
+        assert_eq!(run("Rust", true, true), vec![(3, "Python is nice".to_string())]);
     }
 }
