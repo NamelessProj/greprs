@@ -39,7 +39,7 @@ The pattern is required. You can give one path, several, or none.
 
 Short options can be combined, so `-rc` is the same as `-r -c`.
 
-`-c` counts lines, so a line containing thw word twice count once. With `-v`, it counts lines that don't match. If you use `-c` and `-n` together, you only get the count.
+`-c` counts lines, so a line containing the word twice count once. With `-v`, it counts lines that don't match. If you use `-c` and `-n` together, you only get the count.
 
 Put quotes `"` around a pattern that contains spaces. If it contains characters your shell treats specially, such as `$` or `*`, use single quotes `'`. If it starts with a dash, put `--` before it so it isn't read as an option.
 
@@ -78,7 +78,7 @@ tests/recipes\soup.txt:13:4. Blend, then season with salt and pepper.
 
 This output comes from Windows. On Linux and macOS the paths use forward slashes throughout, and files may be listed in a different order.
 
-When greprs searches more than one file, or you can use `-r` with a path, each result starts with the file's path.
+When greprs searches more than one file, or you use `-r` with a path, each result starts with the file's path.
 
 
 ### Search for symbols
@@ -89,7 +89,7 @@ $ greprs a.b tests/symbols.txt
 a.b is not the same as axb
 ```
 
-To search for something that start with a dash:
+To search for something that starts with a dash:
 ```console
 $ greprs -- -starts tests/symbols.txt
 -starts with a dash
@@ -103,7 +103,7 @@ If you don't give a path, greprs reads from standard input:
 cargo --help | greprs -i build
 ```
 
-It reads all of the input before printing anything, so it won't work with a stream that never ends, such as `tail -f`. The input must be valid UTF-8, or greprs stops with an error.
+greprs reads one line at the time and prints matches as it finds them, so it also works with stream that keeps going, such as `tail -f`. With `-c`, the count only appears once the input ends. The input must be valid UTF-8. If greprs reaches a line that isn't, it stops with an error, after printing any matches that came before it.
 
 If you run greprs without a path and without piping anything in, it waits for you to type. Finish with `Ctrl + Z` then Enter on Windows, or `Ctrl + D` on Linux and macOS. The same happens with `-r`, so use `.` to search the current folder:
 ```sh
@@ -123,7 +123,7 @@ greprs -r hello .
 | [`tests/empty.txt`](./tests/empty.txt) | Nothing | An empty file |
 | [`tests/binary.bin`](./tests/binary.bin) | Bytes that aren't valid UTF-8 | Checking that unreadable files are skipped |
 
-`binary.bin` does contain the word "hello", but searching for it prints nothing because the whole file is skipped.
+`binary.bin` does contain the word "hello", but searching for it prints nothing because it sits on the same line as bytes that aren't valid UTF-8.
 
 
 ## Exit codes
@@ -139,6 +139,7 @@ Unlike grep, greprs has no separate code for file errors. A missing file prints 
 
 ## Things to know
 
+* A file that can't be opened is skipped without a message.
 * Files that aren't valid UTF-8 text, including most binaries, are skipped without a message.
 * If you pass a folder without `-r`, greprs tells you it's a directory and moves on.
 * `-r` searches everything, including hidden files and build folders like `target`. It doesn't read `.gitignore`.
@@ -147,13 +148,13 @@ Unlike grep, greprs has no separate code for file errors. A missing file prints 
 
 ## Development
 
-The search and file collection logic is in [`src/lib.rs`](./src/lib.rs), and the command line interface is in [`src/main.rs`](./src/main.rs).
+The search and file collection logic is in [`src/lib.rs`](./src/lib.rs), the command line options are defined in [`src/cli.rs`](./src/cli.rs), and the command line interface is in [`src/main.rs`](./src/main.rs).
 
 ```sh
 cargo test
 ```
 
-This runs three unit tests covering case-sensitive search, case-insensitive search and inverted matching. They use text written in the code. The files in `tets` are for trying greprs by hand and aren't checked automatically.
+This runs three unit tests covering case-sensitive search, case-insensitive search and inverted matching. They use text written in the code. The files in `tests` are for trying greprs by hand and aren't checked automatically.
 
 
 ## License
