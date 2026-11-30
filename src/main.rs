@@ -1,39 +1,10 @@
-use clap::{Parser};
-use std::{fs, io, path::PathBuf, process::ExitCode};
+mod cli;
 
+use clap::Parser;
+use std::{fs, io, process::ExitCode};
 use greprs::{SearchOptions, collect_files, search};
 
-#[derive(Parser, Debug)]
-#[command(name = "greprs", version, about = "A small grep clone", long_about = None)]
-struct Cli {
-    /// Pattern to search for
-    pattern: String,
-
-    /// Files or directories to search
-    paths: Vec<PathBuf>,
-
-    /// Case-insensitive match
-    #[arg(long, short)]
-    ignore_case: bool,
-
-    /// Prefix each match with its line number
-    #[arg(long, short = 'n')]
-    line_number: bool,
-
-    /// Print lines that don't match
-    #[arg(long, short = 'v')]
-    invert_match: bool,
-
-    /// Print only the number of matching lines
-    #[arg(long, short)]
-    count: bool,
-
-    /// Walk directories
-    #[arg(long, short)]
-    recursive: bool,
-}
-
-fn print_matches(cli: &Cli, opts: &SearchOptions, prefix: &str, contents: &str) -> bool {
+fn print_matches(cli: &cli::Cli, opts: &SearchOptions, prefix: &str, contents: &str) -> bool {
     let matches = search(&cli.pattern, contents, opts);
     let matched = !matches.is_empty();
 
@@ -54,7 +25,7 @@ fn print_matches(cli: &Cli, opts: &SearchOptions, prefix: &str, contents: &str) 
 }
 
 fn main() -> ExitCode {
-    let cli = Cli::parse();
+    let cli = cli::Cli::parse();
 
     let mut matched = false;
 
