@@ -238,3 +238,22 @@ fn searches_standard_input() {
     assert!(out.status.success());
     assert_eq!(stdout(&out), "2:b\n");
 }
+
+#[test]
+fn keeps_matches_found_before_invalid_utf8() {
+    let file = concat!(env!("CARGO_TARGET_TMPDIR"), "/partial.bin");
+    std::fs::write(file, b"let a\n\xff\xfe\nlet b\n").unwrap();
+
+    assert_prints(&["let", file], "let a\n");
+}
+
+#[test]
+fn prints_all_matches_in_file_order() {
+    assert_prints(
+        &["-n", "-i", "error", path::SYMBOLS, path::SERVER],
+        "tests/symbols.txt:3:[ERROR] brackets are literal here\n\
+         tests/server.log:4:2026-03-14 08:15:02 ERROR Failed to send email: connection timed out\n\
+         tests/server.log:7:2026-03-14 09:41:55 error: disk usage at 91%\n\
+         tests/server.log:10:2026-03-14 11:30:00 ERROR Payment service unavailable\n",
+    );
+}

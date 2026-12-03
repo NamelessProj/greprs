@@ -35,7 +35,7 @@ fn search_files<R: BufRead>(cli: &cli::Cli, opts: &SearchOptions, prefix: &str, 
 
         if cli.count { return; }
 
-        write_matches(&mut out, cli.line_number, &prefix, m).unwrap();
+        write_matches(&mut out, cli.line_number, prefix, m).unwrap();
     });
 
     if result.is_ok() && cli.count { writeln!(out, "{}{}", prefix, count).unwrap(); }
