@@ -2,11 +2,12 @@ mod cli;
 
 use clap::Parser;
 use rayon::iter::{IntoParallelRefIterator, ParallelIterator};
-use std::{fmt::Write as _, fs::File, io::{self, BufRead, BufReader, Write}, process::ExitCode};
-use greprs::{SearchOptions, collect_files, search};
+use std::{fs::File, io::{self, BufRead, BufReader, Write}, process::ExitCode};
+use greprs::{SearchOptions, collect_files, search, write_matches};
 
 fn print_matches<R: BufRead>(cli: &cli::Cli, opts: &SearchOptions, prefix: &str, reader: R) -> io::Result<bool> {
     let mut count = 0usize;
+    let mut stdout = io::stdout().lock();
 
     search(&cli.pattern, reader, opts, |m| {
         count += 1;
@@ -15,11 +16,7 @@ fn print_matches<R: BufRead>(cli: &cli::Cli, opts: &SearchOptions, prefix: &str,
             return;
         }
 
-        if cli.line_number {
-            println!("{}{}:{}", prefix, m.line_number, m.line);
-        } else {
-            println!("{}{}", prefix, m.line);
-        }
+        write_matches(&mut stdout, cli.line_number, prefix, m).unwrap();
     })?;
 
     if cli.count {
@@ -29,8 +26,8 @@ fn print_matches<R: BufRead>(cli: &cli::Cli, opts: &SearchOptions, prefix: &str,
     Ok(count > 0)
 }
 
-fn search_files<R: BufRead>(cli: &cli::Cli, opts: &SearchOptions, prefix: &str, reader: R) -> (bool, String) {
-    let mut out = String::new();
+fn search_files<R: BufRead>(cli: &cli::Cli, opts: &SearchOptions, prefix: &str, reader: R) -> (bool, Vec<u8>) {
+    let mut out = Vec::new();
     let mut count = 0usize;
 
     let result = search(&cli.pattern, reader, opts, |m| {
@@ -38,11 +35,7 @@ fn search_files<R: BufRead>(cli: &cli::Cli, opts: &SearchOptions, prefix: &str, 
 
         if cli.count { return; }
 
-        if cli.line_number {
-            writeln!(out, "{}{}:{}", prefix, m.line_number, m.line).unwrap();
-        } else {
-            writeln!(out, "{}{}", prefix, m.line).unwrap();
-        }
+        write_matches(&mut out, cli.line_number, &prefix, m).unwrap();
     });
 
     if result.is_ok() && cli.count { writeln!(out, "{}{}", prefix, count).unwrap(); }
@@ -66,7 +59,7 @@ fn main() -> ExitCode {
         let files = collect_files(&cli.paths, cli.recursive).expect("could not read directory");
         let show_filename = files.len() > 1 || cli.recursive;
 
-        let results: Vec<(bool, String)> = files.par_iter().filter_map(|file| {
+        let results: Vec<(bool, Vec<u8>)> = files.par_iter().filter_map(|file| {
             let reader = BufReader::new(File::open(file.path()).ok()?);
             let prefix = if show_filename { format!("{}:", file.path().display()) } else { String::new() };
 
@@ -78,7 +71,7 @@ fn main() -> ExitCode {
 
         for (m, text) in results {
             matched |= m;
-            stdout.write_all(text.as_bytes()).unwrap();
+            stdout.write_all(&text).unwrap();
         }
     }
 

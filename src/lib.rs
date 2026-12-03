@@ -1,4 +1,4 @@
-use std::{io::{self, BufRead}, path::PathBuf};
+use std::{io::{self, BufRead, Write}, path::PathBuf};
 use walkdir::{DirEntry, WalkDir};
 
 #[derive(Debug, PartialEq)]
@@ -52,6 +52,14 @@ pub fn collect_files(paths: &[PathBuf], recursive: bool) -> io::Result<Vec<DirEn
     }
 
     Ok(files)
+}
+
+pub fn write_matches(out: &mut impl Write,line_number: bool, prefix: &str, m: Match<'_>) -> io::Result<()> {
+    if line_number {
+        writeln!(out, "{}{}:{}", prefix, m.line_number, m.line)
+    } else {
+        writeln!(out, "{}{}", prefix, m.line)
+    }
 }
 
 #[cfg(test)]
